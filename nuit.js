@@ -9,7 +9,7 @@ export const NUIT={
  basse:0};         // 1 = qualité basse : ombres plus légères, sans Voie lactée, moitié moins d'étoiles
 const TAILLE=.047; // rayon apparent de la Lune (sinus de l'angle)
 
-// Le clair de lune lit sa propre ombre en 6 points seulement, et l'ombre d'Héléna calculée par le projecteur qui la suit.
+// Le clair de lune lit sa propre ombre en 6 points seulement, et l'ombre de Lexa calculée par le projecteur qui la suit.
 // À appeler avant la création des matériaux.
 export function branche(){const C=T.ShaderChunk,k='lights_fragment_begin';
  C.shadowmap_pars_fragment=C.shadowmap_pars_fragment.replace('float getShadow(',`float ombreLune(sampler2D m,vec2 s,float b,vec4 c){vec3 p=c.xyz/c.w;if(p.x<0.||p.x>1.||p.y<0.||p.y>1.||p.z>1.)return 1.;p.z+=b;float a=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2832,r=0.;for(int i=0;i<6;i++){float f=float(i);vec2 o=vec2(cos(a+f*2.39996),sin(a+f*2.39996))*sqrt((f+.5)/6.)*2.9;r+=texture2DCompare(m,p.xy+o/s,p.z);}vec2 e=min(p.xy,1.-p.xy);return mix(1.,r/6.,smoothstep(0.,.02,min(e.x,e.y)));}
