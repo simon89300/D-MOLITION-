@@ -126,7 +126,7 @@ export class Batiment{
  construire(){const {world}=this;
   for(const c of this.cl)world.removeRigidBody(c.b);for(const c of this.ch)world.removeRigidBody(c.b);for(const p of this.pcs)if(p.col&&p.st===0)world.removeCollider(p.col,false);
   for(const n of this.gf){n.count=0;n.nx=0;for(const f of n.P)if(f&&f.b)world.removeRigidBody(f.b);n.P=[]}
-  this.byCol.clear();this.pcs=[];this.cl.clear();this.ch=[];this.glass=[];this.tStress=0;this.actif=0;m.makeScale(0,0,0);for(let i=0;i<NFE;i++)this.mfe.setMatrixAt(i,m);this.mfe.instanceMatrix.needsUpdate=true;this.fers=[];this.nf=0;this.nv=0;for(const n of this.mde){n.count=n.nx=0;n.P=[]}if(this.ao0){this.tAO.image.data.set(this.ao0);this.tAO.needsUpdate=true}
+  this.byCol.clear();this.pcs=[];this.posees=[];this.cl.clear();this.ch=[];this.glass=[];this.tStress=0;this.actif=0;m.makeScale(0,0,0);for(let i=0;i<NFE;i++)this.mfe.setMatrixAt(i,m);this.mfe.instanceMatrix.needsUpdate=true;this.fers=[];this.nf=0;this.nv=0;for(const n of this.mde){n.count=n.nx=0;n.P=[]}if(this.ao0){this.tAO.image.data.set(this.ao0);this.tAO.needsUpdate=true}
   const X=NX*B/2,Z=NZ*B/2,add=(t,x,y,z,hx,hy,hz,c,str,s,o={})=>{const p={id:this.pcs.length,t,p:new T.Vector3(x,y,z),h:new T.Vector3(hx,hy,hz),c,str,s,hp:1,st:0,nb:new Set(),m:8*hx*hy*hz*DENS*(o.creux||1),...o};this.pcs.push(p);return p};
   const cx=i=>i===0?-X+C:i===NX?X-C:-X+i*B,cz=j=>j===0?-Z+C:j===NZ?Z-C:-Z+j*B,hc=(H-EP)/2;
   for(let s=0;s<NS;s++){const y=s*H,cl=s===0?BANDE:PEINT[0];
@@ -259,6 +259,13 @@ export class Batiment{
   for(const q_ of E)this.poser(q_);for(const f of H){f.b=E.reduce((a,b_)=>v.copy(f.p).add(p.p).distanceToSquared(b_.p)<v.distanceToSquared(a.p)?b_:a);f.p.add(p.p).sub(f.b.p);(f.b.fer??=new Set()).add(f);this.poserFer(f)}
   this.mb.count=this.ni;this.info.needsUpdate=this.or.needsUpdate=this.tAO.needsUpdate=this.mb.instanceColor.needsUpdate=true;return E}
  dent(b,l,dir,t,cl){const n=this.mde[Math.random()*2|0],i=n.nx++%ND,old=n.P[i];if(old&&old.b.fer)old.b.fer.delete(old);const f={b,i,M:n,p:l,dent:1,q:new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),dir).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),Math.random()*6.3)),v:new T.Vector3(t.x,t.y,t.z)};n.P[i]=f;(b.fer??=new Set()).add(f);n.count=Math.max(n.count,i+1);n.setColorAt(i,col.setHex(cl));n.instanceColor.needsUpdate=true;this.poserFer(f)}
+ // laser : tranche nette, perpendiculaire à l'axe k, à la position x ; les deux moitiés ne se touchent plus
+ trancher(p,k,x){if(p.st!==0)return null;const g=.032,lo=p.p[k]-p.h[k],hi=p.p[k]+p.h[k];if(x-lo<.07||hi-x<.07)return null;const f=(a,b)=>{const o=p.p.clone(),h=p.h.clone();o[k]=(a+b)/2;h[k]=(b-a)/2;return[o,h]};const n=p.k&&p.t==='pot';const E=this.fendre(p,p.p,0,[f(lo,x-g),f(x+g,hi)]);if(!E)return null;
+  if(n){if(k!=='y')for(const e of E){e.k=p.k*.5;e.cap=p.cap*.5}else{ // un poteau tranché reste posé sur lui-même tant que l'étage n'a pas lâché
+    E[0].k=p.k;E[0].cap=p.cap;E[0].coupe=1;E[0].nb.add(E[1]);E[1].nb.add(E[0]);this.posees.push([E[0],E[1]])}}this.actif=6;this.tStress=Math.min(this.tStress||.1,.12);return E}
+ porteurs(s){let n=0;for(const p of this.pcs)if(p.k&&p.st===0&&p.s===s&&!p.coupe&&p.t==='pot')n++;return n/((NX+1)*(NZ+1))}
+ // l'étage est tranché : tout ce qui est au-dessus part d'un bloc, avec une légère poussée dans le sens du rayon
+ basculer(s,y,d){const H=this.pcs.filter(p=>p.st===0&&(p.s>s||p.s===s&&p.p.y-p.h.y>y-.05));if(!H.length)return;for(const[a,b]of this.posees)if(a.s===s){a.nb.delete(b);b.nb.delete(a)}this.posees=this.posees.filter(x=>x[0].s!==s);this.liberer(H);let k=null;for(const c of this.cl)if(!k||c.pcs.size>k.pcs.size)k=c;if(k&&k.pcs.size>20){const l=Math.hypot(d.x,d.z)||1;k.b.setLinvel({x:d.x/l*.5,y:-.5,z:d.z/l*.5},true);k.b.setAngvel({x:d.z/l*.07,y:.03,z:-d.x/l*.07},true);k.choc=.5}}
  // une balle de trop au meme endroit : la brique cede sur quelques centimetres, le reste du mur tient
  trouer(p,c){if(p.st!==0)return false;const h=p.h,o=p.p,t=h.x<h.z?'x':'z',a=t==='x'?'z':'x';if(h[a]<.20&&h.y<.20||this.ni+5-this.lib.length>NP-40){if(h[a]<.20&&h.y<.20){this.casser(p,.5);this.actif=6;this.tStress=.1;return true}return false}
   const B=k=>{const w=(k==='y'?.085:.115)*(.85+Math.random()*.45);let l=Math.max(o[k]-h[k],c[k]-w),r=Math.min(o[k]+h[k],c[k]+w);if(l-(o[k]-h[k])<.07)l=o[k]-h[k];if(o[k]+h[k]-r<.07)r=o[k]+h[k];return[l,r]},A=B(a),Y=B('y'),L=[],add=(a0,a1,y0,y1)=>{if(a1-a0<.01||y1-y0<.01)return;const q=o.clone(),e=h.clone();q[a]=(a0+a1)/2;e[a]=(a1-a0)/2;q.y=(y0+y1)/2;e.y=(y1-y0)/2;L.push([q,e])};
