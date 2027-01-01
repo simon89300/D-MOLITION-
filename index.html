@@ -67,7 +67,11 @@ dl{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:5px 14px;margin:0 0 
 <div id="fa" hidden><div><h1>Détails de la façade</h1><div id="fc"></div><div class="r"><button id="faOk" type="button">Retour</button></div></div></div>
 <div id="acc"><div><h1>Héléna, l'immeuble</h1><p class="por">Tourne ton téléphone à l'horizontale pour jouer.</p><button id="jouer" type="button" disabled>Chargement</button><p id="ple" hidden>Plein écran : glisse un doigt vers le haut</p><p id="pad" role="status"></p><button id="repad" type="button" hidden>Chercher encore la manette</button><p id="regl">Commandes et réglages : bouton pause, pendant la partie.</p></div></div>
 <div id="load"><div><div id="msg">Chargement de Héléna</div><div id="bar"><i></i></div><div id="pc">0 %</div></div></div>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/","@dimforge/rapier3d-compat":"https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.21.0/dist/rapier.mjs"}}</script>
+<script>
+// Nouvelle version en ligne : la page se recharge toute seule, tant que la partie n'est pas lancée
+if(location.hostname.endsWith('github.io')||window.ESSAIV)fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(q=>q.json()).then(({v})=>{if(v!=='1798816103'&&new URLSearchParams(location.search).get('v')!==v&&!document.getElementById('acc').hidden)location.replace(location.pathname+'?v='+v)}).catch(()=>{});
+</script>
+<script type="importmap">{"imports":{"./batiment.js":"./batiment.js?v=1798816103","./cheveux.js":"./cheveux.js?v=1798816103","./coupe.js":"./coupe.js?v=1798816103","./debris.js":"./debris.js?v=1798816103","./effets.js":"./effets.js?v=1798816103","./facade.js":"./facade.js?v=1798816103","./fusil.js":"./fusil.js?v=1798816103","./nuit.js":"./nuit.js?v=1798816103","./poussiere.js":"./poussiere.js?v=1798816103","./qualite.js":"./qualite.js?v=1798816103","./reseaux.js":"./reseaux.js?v=1798816103","./tourelle.js":"./tourelle.js?v=1798816103","./vitres.js":"./vitres.js?v=1798816103","three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/","@dimforge/rapier3d-compat":"https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.21.0/dist/rapier.mjs"}}</script>
 <script>
 // Accueil : la vidéo d'apparition joue seule, avant que la 3D n'occupe la mémoire du téléphone.
 window.PRE={};
