@@ -3,6 +3,7 @@ import * as T from 'three';
 import {QUAL} from './qualite.js';
 import {FACADE,defs,PARS,Volumes} from './facade.js';
 import {Eclatement,vitrage} from './vitres.js';
+import {ajuste,part,contact,sommets,matiereCoupee,ombreCoupee} from './coupe.js';
 const NX=5,NZ=3,NS=5,B=2.7,H=2.8,EP=.2,C=.2; // travees, etages, dimensions (m)
 const DENS=2.4,CAPC=340,MAXF=900,NP=1500,NFE=340,ND=620;                       // tonnes/m3, gravats physiques max
 const PEINT=[0xe8d3ac,0xf0e0c0,0xd9b98a],BANDE=0xb8643f,BETON=0xb4a898,TURQ=0x3f8f93;
@@ -108,6 +109,8 @@ export class Batiment{
   this.fixe=world.createRigidBody(R.RigidBodyDesc.fixed());
   const mb=new T.InstancedMesh(new T.BoxGeometry(1,1,1),matiere(Ub,false),NP);mb.castShadow=mb.receiveShadow=true;mb.frustumCulled=false;scene.add(mb);this.mb=mb;
   this.info=new T.InstancedBufferAttribute(new Float32Array(NP*4),4);mb.geometry.setAttribute('aInfo',this.info);this.or=new T.InstancedBufferAttribute(new Float32Array(NP*3),3);mb.geometry.setAttribute('aOr',this.or);
+  // éléments tranchés en biais : mêmes attributs que l'immeuble, plus les plans de coupe ; rien à dessiner tant qu'il n'y en a pas
+  this.uTl={value:0};{const g=mb.geometry.clone();g.setAttribute('aInfo',this.info);g.setAttribute('aOr',this.or);this.c1=new T.InstancedBufferAttribute(new Float32Array(NP*4).fill(99),4);this.c2=new T.InstancedBufferAttribute(new Float32Array(NP*4).fill(99),4);this.ct=new T.InstancedBufferAttribute(new Float32Array(NP),1);g.setAttribute('aC1',this.c1);g.setAttribute('aC2',this.c2);g.setAttribute('aCt',this.ct);const mx=this.mx=new T.InstancedMesh(g,matiereCoupee(matiere(Ub,false),this.uTl),NP);mx.customDepthMaterial=ombreCoupee();mx.castShadow=mx.receiveShadow=true;mx.frustumCulled=false;mx.visible=false;scene.add(mx);this.nx=0}
   const mv=new T.InstancedMesh(new T.BoxGeometry(1,1,1),vitrage(U),120);mv.geometry.setAttribute('aG',new T.InstancedBufferAttribute(new Float32Array(120).map((_,i)=>Math.abs(Math.sin(i*12.99+3)*437.5)%1),1));this.aV=[0,1].map(k=>{const a=new T.InstancedBufferAttribute(new Float32Array(480),4);a.setUsage(T.DynamicDrawUsage);mv.geometry.setAttribute('aV'+k,a);return a});this.ecv=new Eclatement(scene,U);mv.receiveShadow=true;mv.frustumCulled=false;scene.add(mv);this.mv=mv;
   const mc=matiere(Ub,true);this.gm=[];this.ginfo=[];for(let k=0;k<3;k++){const g=eclat(k,k===2),n=new T.InstancedMesh(g,mc,CAPC),a=new T.InstancedBufferAttribute(new Float32Array(CAPC*4),4);g.setAttribute('aInfo',a);for(let i=0;i<CAPC;i++)a.setXYZW(i,Math.random(),.2,0,1);n.castShadow=n.receiveShadow=true;n.frustumCulled=false;n.count=0;scene.add(n);this.gm.push(n)}
   // gravats figés : même aspect, plus aucun calcul
@@ -118,7 +121,7 @@ export class Batiment{
   this.mde=[];for(let k=0;k<2;k++){const g=eclat(k+5,false),n=new T.InstancedMesh(g,mc,ND),a=new T.InstancedBufferAttribute(new Float32Array(ND*4),4);g.setAttribute('aInfo',a);for(let i=0;i<ND;i++)a.setXYZW(i,Math.random(),.35,0,1);n.castShadow=n.receiveShadow=true;n.frustumCulled=false;n.count=0;n.nx=0;n.P=[];n.setColorAt(0,col.set(0xffffff));scene.add(n);this.mde.push(n)}
   this.mc=mc;this.vol=new Volumes(scene,this);this.tombe=[];this.byCol=new Map();this.pcs=[];this.cl=new Set();this.ch=[];this.construire()}
  // change les étapes actives de la façade
- etapes(){const d=defs();for(const o of[this.mb.material,this.mc,this.mv.material]){const s=o.defines.STANDARD;o.defines={...d};if(s!==undefined)o.defines.STANDARD=s;o.needsUpdate=true}this.vol.regle()}
+ etapes(){const d=defs();for(const o of[this.mb.material,this.mx.material,this.mc,this.mv.material]){const s=o.defines.STANDARD;o.defines={...d};if(s!==undefined)o.defines.STANDARD=s;o.needsUpdate=true}this.vol.regle()}
  // suie et enduit arraché ; lumières coupées près du choc
  marque(c,R){const I=this.U.imp.value;I[this.nim++%8].set(c.x,c.y,c.z,R);}
  veille(dt){this.ecv.maj(dt)}
@@ -126,7 +129,7 @@ export class Batiment{
  construire(){const {world}=this;
   for(const c of this.cl)world.removeRigidBody(c.b);for(const c of this.ch)world.removeRigidBody(c.b);for(const p of this.pcs)if(p.col&&p.st===0)world.removeCollider(p.col,false);
   for(const n of this.gf){n.count=0;n.nx=0;for(const f of n.P)if(f&&f.b)world.removeRigidBody(f.b);n.P=[]}
-  this.byCol.clear();this.pcs=[];this.posees=[];this.cl.clear();this.ch=[];this.glass=[];this.tStress=0;this.actif=0;m.makeScale(0,0,0);for(let i=0;i<NFE;i++)this.mfe.setMatrixAt(i,m);this.mfe.instanceMatrix.needsUpdate=true;this.fers=[];this.nf=0;this.nv=0;for(const n of this.mde){n.count=n.nx=0;n.P=[]}if(this.ao0){this.tAO.image.data.set(this.ao0);this.tAO.needsUpdate=true}
+  this.byCol.clear();this.pcs=[];this.posees=[];this.nx=0;this.mx.visible=false;m.makeScale(0,0,0);for(let i=0;i<NP;i++)this.mx.setMatrixAt(i,m);this.cl.clear();this.ch=[];this.glass=[];this.tStress=0;this.actif=0;m.makeScale(0,0,0);for(let i=0;i<NFE;i++)this.mfe.setMatrixAt(i,m);this.mfe.instanceMatrix.needsUpdate=true;this.fers=[];this.nf=0;this.nv=0;for(const n of this.mde){n.count=n.nx=0;n.P=[]}if(this.ao0){this.tAO.image.data.set(this.ao0);this.tAO.needsUpdate=true}
   const X=NX*B/2,Z=NZ*B/2,add=(t,x,y,z,hx,hy,hz,c,str,s,o={})=>{const p={id:this.pcs.length,t,p:new T.Vector3(x,y,z),h:new T.Vector3(hx,hy,hz),c,str,s,hp:1,st:0,nb:new Set(),m:8*hx*hy*hz*DENS*(o.creux||1),...o};this.pcs.push(p);return p};
   const cx=i=>i===0?-X+C:i===NX?X-C:-X+i*B,cz=j=>j===0?-Z+C:j===NZ?Z-C:-Z+j*B,hc=(H-EP)/2;
   for(let s=0;s<NS;s++){const y=s*H,cl=s===0?BANDE:PEINT[0];
@@ -164,9 +167,9 @@ export class Batiment{
  poserFer(f){const b=f.b;if(b.st===2){m.makeScale(0,0,0);if(f.chute&&FACADE.volumes){f.chute=0;this.tombe.push(f);return}}else{const Q=b.cl?b.cl.q:q.identity();this.pos(b,v);v2.copy(f.p).applyQuaternion(Q).add(v);m.compose(v2,q2.copy(Q).multiply(f.q),f.v?v.copy(f.v):v.setScalar(f.s))}const M=f.M||this.mfe;M.setMatrixAt(f.i,m);M.instanceMatrix.needsUpdate=true}
 
 
- collider(p,b,l){if(p.nog)return;const R=this.R,D=R.ColliderDesc.cuboid(p.h.x-.008,p.h.y-.008,p.h.z-.008).setTranslation(l.x,l.y,l.z).setDensity(DENS*(p.creux||1)).setFriction(.75).setRestitution(.02).setActiveEvents(R.ActiveEvents.CONTACT_FORCE_EVENTS).setContactForceEventThreshold(350);
+ collider(p,b,l){if(p.nog)return;const R=this.R;let D=p.cp&&R.ColliderDesc.convexHull(new Float32Array(sommets(p.h,p.cp).flat()));const biais=!!D;D=(D||R.ColliderDesc.cuboid(p.h.x-.008,p.h.y-.008,p.h.z-.008)).setTranslation(l.x,l.y,l.z).setDensity(DENS*(p.creux||1)).setFriction(.75).setRestitution(.02).setActiveEvents(R.ActiveEvents.CONTACT_FORCE_EVENTS).setContactForceEventThreshold(350);if(biais)D.setFriction(.04).setFrictionCombineRule(R.CoefficientCombineRule.Min);
   p.col=this.world.createCollider(D,b);this.byCol.set(p.col.handle,p)}
- poser(p){const M=p.nog?this.mv:this.mb;if(p.st===2)m.makeScale(0,0,0);else m.compose(this.pos(p,v),p.cl?p.cl.q:q.identity(),v2.copy(p.h).multiplyScalar(2));M.setMatrixAt(p.i,m);M.instanceMatrix.needsUpdate=true;if(p.fer)for(const f of p.fer)this.poserFer(f)}
+ poser(p){if(p.cp&&!p.nog){if(p.st===2)m.makeScale(0,0,0);else m.compose(this.pos(p,v),p.cl?p.cl.q:q.identity(),v2.copy(p.h).multiplyScalar(2));this.mx.setMatrixAt(p.i,m);this.mx.instanceMatrix.needsUpdate=true;m.makeScale(0,0,0);this.mb.setMatrixAt(p.i,m);this.mb.instanceMatrix.needsUpdate=true;if(p.fer)for(const f of p.fer)this.poserFer(f);return}const M=p.nog?this.mv:this.mb;if(p.st===2)m.makeScale(0,0,0);else m.compose(this.pos(p,v),p.cl?p.cl.q:q.identity(),v2.copy(p.h).multiplyScalar(2));M.setMatrixAt(p.i,m);M.instanceMatrix.needsUpdate=true;if(p.fer)for(const f of p.fer)this.poserFer(f)}
  pos(p,o){return p.cl?o.copy(p.lp).applyQuaternion(p.cl.q).add(p.cl.p):o.copy(p.p)}
  vit(p,o){if(!p.cl||!p.cl.b)return o.set(0,0,0);const c=p.cl,l=c.b.linvel(),w=c.b.angvel();return o.set(w.x,w.y,w.z).cross(v2.copy(p.lp).applyQuaternion(c.q)).add(v.set(l.x,l.y,l.z))}
 
@@ -221,7 +224,7 @@ export class Batiment{
  casser(p,vmax=.9,src=null,imp=0){ // reduit une piece en gravats
   if(p.st===2)return;if(p.nog)return this.vitre(p);
   if(p.t==='gar'&&p.st===0&&Math.random()<.6){p.hp=.3;this.degat(p);this.detacher(p);return}
-  const c=this.pos(p,new T.Vector3()),Q=p.cl?p.cl.q.clone():new T.Quaternion(),V=this.vit(p,new T.Vector3()).clone(),h=p.h;
+  const c=this.pos(p,new T.Vector3()),Q=p.cl?p.cl.q.clone():new T.Quaternion(),V=this.vit(p,new T.Vector3()).clone(),h=p.cp?p.h.clone().multiplyScalar(Math.cbrt(p.fr||.5)):p.h;
   const n=k=>Math.max(1,Math.min(3,Math.round(h[k]*2/.85)));let a=n('x'),b=n('y'),d=n('z');if(this.nact>200||this.cl.size>150){a=Math.min(a,2);b=Math.min(b,2);d=Math.min(d,2)}
   if(p.t!=='gar')this.fer(p,c,Q);this.retirer(p);const l=new T.Vector3();
   const cp=n=>{const o=[0];for(let i=1;i<n;i++)o.push((i+(Math.random()-.5)*.62)/n);o.push(1);return o},ca=cp(a),cb=cp(b),cd=cp(d);for(let i=0;i<a;i++)for(let j=0;j<b;j++)for(let k=0;k<d;k++){const e={x:h.x*(ca[i+1]-ca[i]),y:h.y*(cb[j+1]-cb[j]),z:h.z*(cd[k+1]-cd[k])};l.set(ca[i]+ca[i+1]-1,cb[j]+cb[j+1]-1,cd[k]+cd[k+1]-1).multiply(h).applyQuaternion(Q).add(c);
@@ -241,33 +244,44 @@ export class Batiment{
  // les gravats endormis depuis un moment sont figes petit a petit
  repos(dt){this.tr=(this.tr||0)-dt;if(this.tr>0||this.actif>0)return;this.tr=.05;for(let i=0;i<this.ch.length;i++){const c=this.ch[i];if(c.b.isSleeping()){if((c.a+=.05)>1.2||this.ch.length>90){this.figer(i);return}}else c.a=0}}
  // ---- fracture : un element touche se fend en morceaux inegaux ; seuls ceux du trou partent
- touche(a,b){let w=0;for(const k of['x','y','z']){const o=Math.min(a.p[k]+a.h[k],b.p[k]+b.h[k])-Math.max(a.p[k]-a.h[k],b.p[k]-b.h[k]);if(o<-.045)return false;if(o>(a.nog||b.nog?.02:.03))w++}return w>=2}
+ touche(a,b){let w=0;for(const k of['x','y','z']){const o=Math.min(a.p[k]+a.h[k],b.p[k]+b.h[k])-Math.max(a.p[k]-a.h[k],b.p[k]-b.h[k]);if(o<-.045)return false;if(o>(a.nog||b.nog?.02:.03))w++}return w>=2&&(!(a.cp||b.cp)||contact(a,b))}
  decoupe(p,c,R){ // coupes au hasard, fines pres de l'impact, larges plus loin
   const L=[],B=[[p.p.clone(),p.h.clone(),0]],mur=p.t==='ref'||p.t==='pot';while(B.length){const[o,h,n]=B.pop();let k='x';const Q=p.t==='pot'?['y']:['x','y','z'];k=Q[0];for(const x of Q)if(h[x]>h[k])k=x;if(mur&&p.t==='ref'&&n<3)k=p.h.x>p.h.z?'x':'z';
     const d=Math.hypot(Math.max(Math.abs(c.x-o.x)-h.x,0),Math.max(Math.abs(c.y-o.y)-h.y,0),Math.max(Math.abs(c.z-o.z)-h.z,0)),t=d<R*.45?.20:d<R*.8?.34:d<R*1.15?.62:1.05;
     if(n>7||h[k]*2<=t*(.8+Math.random()*.5)||h[k]<.09||L.length+B.length>34){L.push([o,h]);continue}
     const f=.30+Math.random()*.40,a=h[k]*2*f,b=h[k]*2-a,o1=o.clone(),o2=o.clone(),h1=h.clone(),h2=h.clone();h1[k]=a/2;h2[k]=b/2;o1[k]=o[k]-h[k]+a/2;o2[k]=o[k]+h[k]-b/2;B.push([o1,h1,n+1],[o2,h2,n+1])}return L}
- fendre(p,c,R,L0=null){const L=L0||this.decoupe(p,c,R);if(L.length<2||this.ni+L.length-this.lib.length>NP-2)return null;const D=this.tAO.image.data,A=D.slice(p.i*24,p.i*24+24),G=this.mb.geometry.attributes,vois=[...p.nb],lib=p.i;
+ fendre(p,c,R,L0=null){let L=L0||this.decoupe(p,c,R);if(p.cp&&!(L0&&L0.biais))L=L.map(([o,h])=>{const r=new T.Vector3().subVectors(o,p.p);return ajuste(o,h,p.cp.map(k=>({n:k.n,e:k.e-k.n.dot(r),t:k.t})))}).filter(x=>x);if(L.length<2||this.ni+L.length-this.lib.length>NP-2)return null;const D=this.tAO.image.data,A=D.slice(p.i*24,p.i*24+24),G=this.mb.geometry.attributes,vois=[...p.nb],lib=p.i;
   for(const b of vois)b.nb.delete(p);p.nb.clear();if(p.col){this.byCol.delete(p.col.handle);this.world.removeCollider(p.col,false);p.col=null}
-  const H=p.fer?[...p.fer]:[];p.fer=null;const E=L.map(([o,h],n)=>{const q={id:this.pcs.length,t:p.t,p:o,h,c:p.c,str:p.str,s:p.s,hp:p.hp,st:0,nb:new Set(),m:8*h.x*h.y*h.z*DENS*(p.creux||1),creux:p.creux,seed:p.seed,par:p.par||p.id+1,i:n?(this.lib.length?this.lib.pop():this.ni++):lib};
+  const H=p.fer?[...p.fer]:[];p.fer=null;if(p.cp){m.makeScale(0,0,0);this.mx.setMatrixAt(p.i,m);this.mx.instanceMatrix.needsUpdate=true}const E=L.map(([o,h,cp],n)=>{const fr=cp?Math.max(.03,part(h,cp)):1,q={cp:cp||null,fr,id:this.pcs.length,t:p.t,p:o,h,c:p.c,str:p.str,s:p.s,hp:p.hp,st:0,nb:new Set(),m:8*h.x*h.y*h.z*fr*DENS*(p.creux||1),creux:p.creux,seed:p.seed,par:p.par||p.id+1,i:n?(this.lib.length?this.lib.pop():this.ni++):lib};
     if(p.k&&p.t==='ref'){const a=p.h.x>p.h.z?'x':'z';if(h.y>p.h.y*.98){const f=h[a]/p.h[a];q.k=p.k*f;q.cap=p.cap*f}}
-    this.pcs.push(q);this.collider(q,this.fixe,o);this.info.setXYZW(q.i,p.seed,1-q.hp,p.t==='gar'||p.t==='cli'?2:p.t==='dal'||p.t==='ref'||p.c===BETON?0:p.t==='all'||p.t==='acr'||p.t==='lin'?1.25:1,.55);this.or.setXYZ(q.i,o.x,o.y,o.z);this.mb.setColorAt(q.i,col.setHex(p.c));
+    this.pcs.push(q);if(cp){const k=cp[0],l=cp[1];this.c1.setXYZW(q.i,k.n.x,k.n.y,k.n.z,k.e);if(l)this.c2.setXYZW(q.i,l.n.x,l.n.y,l.n.z,l.e);else this.c2.setXYZW(q.i,0,0,0,99);this.ct.setX(q.i,(l||k).t??-99);this.c1.needsUpdate=this.c2.needsUpdate=this.ct.needsUpdate=true;this.nx=Math.max(this.nx,q.i+1)}this.collider(q,this.fixe,o);this.info.setXYZW(q.i,p.seed,1-q.hp,p.t==='gar'||p.t==='cli'?2:p.t==='dal'||p.t==='ref'||p.c===BETON?0:p.t==='all'||p.t==='acr'||p.t==='lin'?1.25:1,.55);this.or.setXYZ(q.i,o.x,o.y,o.z);this.mb.setColorAt(q.i,col.setHex(p.c));
     // ombre des recoins heritee de l'element d'origine ; les faces de cassure montrent le beton brut
     for(let f=0;f<6;f++){const k0=f*4,nx=G.normal.getX(k0),ny=G.normal.getY(k0),nz=G.normal.getZ(k0),ax=nx?'x':ny?'y':'z',sg=nx+ny+nz,ext=Math.abs((o[ax]+sg*h[ax])-(p.p[ax]+sg*p.h[ax]))<.004;for(let j=0;j<4;j++){let v_=0;if(ext){let S=0,W=0;const u={x:G.position.getX(k0+j)*2,y:G.position.getY(k0+j)*2,z:G.position.getZ(k0+j)*2};for(let g=0;g<4;g++){let w=1;for(const a of['x','y','z'])if(a!==ax){const t=(o[a]+u[a]*h[a]-p.p[a])/p.h[a],s=G.position['get'+a.toUpperCase()](k0+g)*2;w*=Math.max(0,(1+t*s)/2)}S+=w*A[k0+g];W+=w}v_=S/(W||1)}D[q.i*24+k0+j]=v_}}
     return q});
   p.st=2;p.par=0;const T_=[...E,...vois];for(let i=0;i<E.length;i++)for(let j=i+1;j<T_.length;j++){const a=E[i],b_=T_[j];if(b_.st!==2&&this.touche(a,b_)){a.nb.add(b_);b_.nb.add(a)}}
   for(const q_ of E)this.poser(q_);for(const f of H){f.b=E.reduce((a,b_)=>v.copy(f.p).add(p.p).distanceToSquared(b_.p)<v.distanceToSquared(a.p)?b_:a);f.p.add(p.p).sub(f.b.p);(f.b.fer??=new Set()).add(f);this.poserFer(f)}
-  this.mb.count=this.ni;this.info.needsUpdate=this.or.needsUpdate=this.tAO.needsUpdate=this.mb.instanceColor.needsUpdate=true;return E}
+  this.mb.count=this.ni;if(this.nx){this.mx.visible=true;this.mx.count=this.nx;this.mx.instanceColor=this.mb.instanceColor}this.info.needsUpdate=this.or.needsUpdate=this.tAO.needsUpdate=this.mb.instanceColor.needsUpdate=true;return E}
  dent(b,l,dir,t,cl){const n=this.mde[Math.random()*2|0],i=n.nx++%ND,old=n.P[i];if(old&&old.b.fer)old.b.fer.delete(old);const f={b,i,M:n,p:l,dent:1,q:new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),dir).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),Math.random()*6.3)),v:new T.Vector3(t.x,t.y,t.z)};n.P[i]=f;(b.fer??=new Set()).add(f);n.count=Math.max(n.count,i+1);n.setColorAt(i,col.setHex(cl));n.instanceColor.needsUpdate=true;this.poserFer(f)}
  // laser : tranche nette, perpendiculaire à l'axe k, à la position x ; les deux moitiés ne se touchent plus
  trancher(p,k,x){if(p.st!==0)return null;const g=.032,lo=p.p[k]-p.h[k],hi=p.p[k]+p.h[k];if(x-lo<.07||hi-x<.07)return null;const f=(a,b)=>{const o=p.p.clone(),h=p.h.clone();o[k]=(a+b)/2;h[k]=(b-a)/2;return[o,h]};const n=p.k&&p.t==='pot';const E=this.fendre(p,p.p,0,[f(lo,x-g),f(x+g,hi)]);if(!E)return null;
   if(n){if(k!=='y')for(const e of E){e.k=p.k*.5;e.cap=p.cap*.5}else{ // un poteau tranché reste posé sur lui-même tant que l'étage n'a pas lâché
     E[0].k=p.k;E[0].cap=p.cap;E[0].coupe=1;E[0].nb.add(E[1]);E[1].nb.add(E[0]);this.posees.push([E[0],E[1]])}}this.actif=6;this.tStress=Math.min(this.tStress||.1,.12);return E}
- porteurs(s){let n=0;for(const p of this.pcs)if(p.k&&p.st===0&&p.s===s&&!p.coupe&&p.t==='pot')n++;return n/((NX+1)*(NZ+1))}
- // l'étage est tranché : tout ce qui est au-dessus part d'un bloc, avec une légère poussée dans le sens du rayon
- basculer(s,y,d){const H=this.pcs.filter(p=>p.st===0&&(p.s>s||p.s===s&&p.p.y-p.h.y>y-.05));if(!H.length)return;for(const[a,b]of this.posees)if(a.s===s){a.nb.delete(b);b.nb.delete(a)}this.posees=this.posees.filter(x=>x[0].s!==s);this.liberer(H);let k=null;for(const c of this.cl)if(!k||c.pcs.size>k.pcs.size)k=c;if(k&&k.pcs.size>20){const l=Math.hypot(d.x,d.z)||1;k.b.setLinvel({x:d.x/l*.5,y:-.5,z:d.z/l*.5},true);k.b.setAngvel({x:d.z/l*.07,y:.03,z:-d.x/l*.07},true);k.choc=.5}}
+ // plan quelconque : n (orienté vers le haut) et un point c du plan, repère de l'immeuble
+ biaiser(p,n,c){if(p.st!==0)return null;if((p.cp||[]).length>1){this.casser(p,.4);this.actif=6;return null}const g=.027,e=n.dot(v.subVectors(c,p.p)),r=Math.abs(n.x)*p.h.x+Math.abs(n.y)*p.h.y+Math.abs(n.z)*p.h.z;if(r-Math.abs(e)<.06)return null;
+  const L=[ajuste(p.p,p.h,[...(p.cp||[]),{n:n.clone(),e:e-g,t:this.uTl.value}]),ajuste(p.p,p.h,[...(p.cp||[]),{n:n.clone().negate(),e:-e-g,t:this.uTl.value}])];if(!L[0]||!L[1])return null;L.biais=1;const E=this.fendre(p,p.p,0,L);if(!E)return null;
+  if(p.k&&p.t==='pot'){if(Math.abs(n.y)<.3)for(const x of E){x.k=p.k*.5;x.cap=p.cap*.5}else{E[0].k=p.k;E[0].cap=p.cap;E[0].coupe=1;E[0].nb.add(E[1]);E[1].nb.add(E[0]);this.posees.push([E[0],E[1]])}}this.actif=6;this.tStress=Math.min(this.tStress||.1,.12);return E}
+ colonnes(){if(this.cols)return this.cols;const X=NX*B/2,Z=NZ*B/2,L=[];for(let i=0;i<=NX;i++)for(let j=0;j<=NZ;j++)L.push({x:i===0?-X+C:i===NX?X-C:-X+i*B,z:j===0?-Z+C:j===NZ?Z-C:-Z+j*B});return this.cols=L}
+ // S(x,z) -> {y, ok} : hauteur de la surface balayée par le laser ; part des poteaux qui tiennent encore le haut
+ bilan(S){let n=0,u=0;const P=this.pcs.filter(p=>p.st===0&&p.t==='pot');for(const k of this.colonnes()){const s=S(k.x,k.z);if(s.y<.15||s.y>NS*H-.2)continue;if(s.ok)n++;else if(P.some(p=>Math.abs(p.p.x-k.x)<.35&&Math.abs(p.p.z-k.z)<.35&&Math.abs(p.p.y-s.y)<p.h.y+.05))u++}return{n,r:n+u?u/(n+u):1}}
+ // tout ce qui est au-dessus de la surface part d'un bloc et glisse dans le sens de la pente
+ basculer(S,d){let gx=0,gz=0,nb=0;const pente=(x,z)=>[(S(x+.25,z).y-S(x-.25,z).y)*2,(S(x,z+.25).y-S(x,z-.25).y)*2];for(const k of this.colonnes()){const s=S(k.x,k.z);if(s.y<.1||s.y>NS*H+.5)continue;const g=pente(k.x,k.z);gx+=Math.max(-1.5,Math.min(1.5,g[0]));gz+=Math.max(-1.5,Math.min(1.5,g[1]));nb++}if(!nb)return 0;gx/=nb;gz/=nb;
+  // ce que le rayon n'a pas fini de trancher cède le long de la même surface
+  let f=0;for(const p of this.pcs.filter(p=>p.st===0&&!p.nog)){const s=S(p.p.x,p.p.z),g=pente(p.p.x,p.p.z),e=p.h.y+Math.abs(g[0])*p.h.x+Math.abs(g[1])*p.h.z;if(Math.abs(s.y-p.p.y)>e-.06||f>140)continue;const n=new T.Vector3(-g[0],1,-g[1]).normalize();let dedansY=true;if(p.cp)for(const k of p.cp)if(Math.abs(k.n.dot(n))>.93&&Math.abs(k.n.dot(v.set(p.p.x,s.y,p.p.z).sub(p.p))-k.e)<.16)dedansY=false;if(!dedansY)continue;if(this.biaiser(p,n,new T.Vector3(p.p.x,s.y,p.p.z)))f++}
+  for(const[a,b_]of this.posees){a.nb.delete(b_);b_.nb.delete(a)}this.posees=[];
+  const H_=this.pcs.filter(p=>p.st===0&&p.p.y>S(p.p.x,p.p.z).y);if(!H_.length)return 0;const avant=new Set(this.cl);this.liberer(H_);const s=Math.hypot(gx,gz),l=Math.hypot(d.x,d.z)||1,ux=s>.12?-gx/s:d.x/l,uz=s>.12?-gz/s:d.z/l,w=.45+1.6*Math.min(1.1,s);
+  for(const k of this.cl)if(!avant.has(k)){const g=k.pcs.size>20;k.b.setLinvel({x:ux*w,y:-.35-s*w,z:uz*w},true);if(g){k.b.setAngvel({x:uz*.05,y:.02,z:-ux*.05},true);k.glisse=s>.2?2.2:0;k.choc=s>.2?0:.5}}return H_.length}
  // une balle de trop au meme endroit : la brique cede sur quelques centimetres, le reste du mur tient
- trouer(p,c){if(p.st!==0)return false;const h=p.h,o=p.p,t=h.x<h.z?'x':'z',a=t==='x'?'z':'x';if(h[a]<.20&&h.y<.20||this.ni+5-this.lib.length>NP-40){if(h[a]<.20&&h.y<.20){this.casser(p,.5);this.actif=6;this.tStress=.1;return true}return false}
+ trouer(p,c){if(p.st!==0||p.cp)return false;const h=p.h,o=p.p,t=h.x<h.z?'x':'z',a=t==='x'?'z':'x';if(h[a]<.20&&h.y<.20||this.ni+5-this.lib.length>NP-40){if(h[a]<.20&&h.y<.20){this.casser(p,.5);this.actif=6;this.tStress=.1;return true}return false}
   const B=k=>{const w=(k==='y'?.085:.115)*(.85+Math.random()*.45);let l=Math.max(o[k]-h[k],c[k]-w),r=Math.min(o[k]+h[k],c[k]+w);if(l-(o[k]-h[k])<.07)l=o[k]-h[k];if(o[k]+h[k]-r<.07)r=o[k]+h[k];return[l,r]},A=B(a),Y=B('y'),L=[],add=(a0,a1,y0,y1)=>{if(a1-a0<.01||y1-y0<.01)return;const q=o.clone(),e=h.clone();q[a]=(a0+a1)/2;e[a]=(a1-a0)/2;q.y=(y0+y1)/2;e.y=(y1-y0)/2;L.push([q,e])};
   add(A[0],A[1],Y[0],Y[1]);add(o[a]-h[a],o[a]+h[a],Y[1],o.y+h.y);add(o[a]-h[a],o[a]+h[a],o.y-h.y,Y[0]);add(o[a]-h[a],A[0],Y[0],Y[1]);add(A[1],o[a]+h[a],Y[0],Y[1]);
   if(L.length<2){this.casser(p,.5)}else{const E=this.fendre(p,c,0,L);if(!E)return false;const x=E[0];this.retirer(x);if(Math.random()<.6)this.gravat(x.p.clone(),new T.Quaternion(),{x:.045,y:.035,z:.05},new T.Vector3((Math.random()-.5),.2,(Math.random()-.5)),0xa8522f);for(let i=1;i<E.length;i++)if(E[i].m<.012)this.casser(E[i],.4)}
@@ -308,7 +322,7 @@ export class Batiment{
    // le reste garde son corps ; on recentre par un nouveau corps si beaucoup a change
    if(k.pcs.size&&[...k.pcs].every(p=>p.nog))for(const p of[...k.pcs])this.vitre(p)}}
  // un bloc qui heurte le sol s'ecrase par le bas, etage apres etage, et se fend quand il penche
- broyer(k,dt){const l=k.b.linvel(),n=k.pcs.size,vy=l.y,vh=Math.hypot(l.x,l.z);if(k.vy!==undefined){const dv=Math.max(0,vy-k.vy)+Math.abs(vh-k.vh)*.6;if(dv>.55)k.choc=Math.min(1.1,(k.choc||0)+.12+dv*.16)}if(n<14&&this.fx.pous){if(k.vy<-1.6&&vy-k.vy>1.1){const p=[...k.pcs][0];this.pos(p,v);this.fx.pous.rebond(v.x,Math.max(.1,v.y-Math.min(p.h.x,p.h.y,p.h.z)),v.z,k.M,vy-k.vy,p.c)}else if(vy<-3.2&&k.M>.12&&Math.random()<dt*7){const p=[...k.pcs][0];this.pos(p,v);this.fx.pous.trainee(v.x,v.y,v.z,p.c)}}k.vy=vy;k.vh=vh;if(n<14)return;
+ broyer(k,dt){const l=k.b.linvel(),n=k.pcs.size,vy=l.y,vh=Math.hypot(l.x,l.z);if(k.vy!==undefined){const dv=Math.max(0,vy-k.vy)+Math.abs(vh-k.vh)*.6;if(dv>.55)k.choc=Math.min(1.1,(k.choc||0)+.12+dv*.16)}if(n<14&&this.fx.pous){if(k.vy<-1.6&&vy-k.vy>1.1){const p=[...k.pcs][0];this.pos(p,v);this.fx.pous.rebond(v.x,Math.max(.1,v.y-Math.min(p.h.x,p.h.y,p.h.z)),v.z,k.M,vy-k.vy,p.c)}else if(vy<-3.2&&k.M>.12&&Math.random()<dt*7){const p=[...k.pcs][0];this.pos(p,v);this.fx.pous.trainee(v.x,v.y,v.z,p.c)}}k.vy=vy;k.vh=vh;if(n<14)return;if(k.glisse>0){k.glisse-=dt;k.choc=Math.min(k.choc||0,.25)}
   k.tb=(k.tb||.1)-dt;if(k.tb>0)return;k.tb=.13;k.choc=(k.choc||0)-.13;const pen=1-new T.Vector3(0,1,0).applyQuaternion(k.q).y;
   if(k.choc>0){let bas=1e9;const Y=new Map();for(const p of k.pcs){const y=this.pos(p,v).y;Y.set(p,y);if(y<bas)bas=y}const L=[...k.pcs].filter(p=>!p.nog&&Y.get(p)<bas+1.9),r=.25+Math.min(.45,k.choc*.5);let c=0;
    for(const p of L){if(k.pcs.size<3)break;for(const b of[...p.nb])if(Math.random()<r){p.nb.delete(b);b.nb.delete(p)}k.dirty=this.sales=true;if(c<9&&Math.random()<(p.k?r:r*.45)){c++;this.casser(p,1.2)}}
