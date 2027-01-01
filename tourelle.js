@@ -2,7 +2,7 @@
 // La découpe est un simple partage de boîte (Batiment.trancher) ; les bords en fusion sont dessinés en un seul appel.
 import * as T from 'three';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),MAX=900,a=V(),b=V(),c=V(),m=new T.Matrix4(),q=new T.Quaternion(),UN=V(1,1,1),AXES=['x','y','z'],NB=12,NT=900,PAS=.0025;
-export const PLACE_T=V(3.4,0,18.5);
+export const PLACE_T=V(0,0,18.5);
 export class Tourelle{
  constructor(o){Object.assign(this,o);const g=this.g=o.glb.scene;g.position.copy(PLACE_T);this.sc.add(g);const n=x=>g.getObjectByName(x);this.pivot=n('Pivot');this.canon=n('Canon');this.bout=n('Lentille');this.lueurs=[];
   g.traverse(x=>{if(!x.isMesh)return;x.castShadow=x.receiveShadow=true;x.material.envMap=this.env;x.material.envMapIntensity=.9;if(x.material.name==='t_lueur'){x.material.emissive=new T.Color('#ff3a14');x.material.color.set('#300800');this.lueurs.push(x.material)}});
