@@ -69,9 +69,9 @@ dl{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:5px 14px;margin:0 0 
 <div id="load"><div><div id="msg">Chargement de Lexa</div><div id="bar"><i></i></div><div id="pc">0 %</div></div></div>
 <script>
 // Nouvelle version en ligne : la page se recharge toute seule, tant que la partie n'est pas lancée
-if(location.hostname.endsWith('github.io')||window.ESSAIV)fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(q=>q.json()).then(({v})=>{if(v!=='1798852117'&&new URLSearchParams(location.search).get('v')!==v&&!document.getElementById('acc').hidden)location.replace(location.pathname+'?v='+v)}).catch(()=>{});
+if(location.hostname.endsWith('github.io')||window.ESSAIV)fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(q=>q.json()).then(({v})=>{if(v!=='1798887699'&&new URLSearchParams(location.search).get('v')!==v&&!document.getElementById('acc').hidden)location.replace(location.pathname+'?v='+v)}).catch(()=>{});
 </script>
-<script type="importmap">{"imports":{"./batiment.js":"./batiment.js?v=1798852117","./cheveux.js":"./cheveux.js?v=1798852117","./coupe.js":"./coupe.js?v=1798852117","./debris.js":"./debris.js?v=1798852117","./effets.js":"./effets.js?v=1798852117","./facade.js":"./facade.js?v=1798852117","./fusil.js":"./fusil.js?v=1798852117","./nuit.js":"./nuit.js?v=1798852117","./poussiere.js":"./poussiere.js?v=1798852117","./qualite.js":"./qualite.js?v=1798852117","./reseaux.js":"./reseaux.js?v=1798852117","./tourelle.js":"./tourelle.js?v=1798852117","./vitres.js":"./vitres.js?v=1798852117","three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/","@dimforge/rapier3d-compat":"https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.21.0/dist/rapier.mjs"}}</script>
+<script type="importmap">{"imports":{"./batiment.js":"./batiment.js?v=1798887699","./cheveux.js":"./cheveux.js?v=1798887699","./coupe.js":"./coupe.js?v=1798887699","./debris.js":"./debris.js?v=1798887699","./effets.js":"./effets.js?v=1798887699","./facade.js":"./facade.js?v=1798887699","./fusil.js":"./fusil.js?v=1798887699","./nuit.js":"./nuit.js?v=1798887699","./poussiere.js":"./poussiere.js?v=1798887699","./qualite.js":"./qualite.js?v=1798887699","./reseaux.js":"./reseaux.js?v=1798887699","./tourelle.js":"./tourelle.js?v=1798887699","./visage.js":"./visage.js?v=1798887699","./vitres.js":"./vitres.js?v=1798887699","three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/","@dimforge/rapier3d-compat":"https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.21.0/dist/rapier.mjs"}}</script>
 <script>
 // Accueil : la vidéo d'apparition joue seule, avant que la 3D n'occupe la mémoire du téléphone.
 window.PRE={};
@@ -88,7 +88,7 @@ window.ACCUEIL=new Promise(ok=>{
  const $=i=>document.getElementById(i),v=$('intro'),F=$('introF'),b=$('jouer');let sans=!!window.SANSACC,url=null,parti=false;
  try{sans=sans||localStorage.getItem('sansIntro')==='1';localStorage.removeItem('sansIntro')}catch{}
  // les gros fichiers arrivent en avance, sans être ouverts
- const avance=()=>{for(const u of['helena.glb','accessoires.glb','fusil.glb'])window.PRE[u]??=fetch(u).then(q=>{if(!q.ok)throw 0;return q.arrayBuffer()}).catch(()=>null)};
+ const avance=()=>{for(const u of['lexa.glb','accessoires.glb','fusil.glb'])window.PRE[u]??=fetch(u).then(q=>{if(!q.ok)throw 0;return q.arrayBuffer()}).catch(()=>null)};
  if(sans){$('acc').hidden=true;v.remove();F.remove();return ok(false)}
  const pret=()=>{if(b.disabled){b.disabled=false;b.textContent='Jouer';if(window.SOURIS)b.focus({preventScroll:true});avance()}};
  const image=new Promise(f=>{F.onload=F.onerror=f;F.src='intro_fin.jpg'});
@@ -117,6 +117,7 @@ import {Poussiere,REGLAGES} from './poussiere.js';
 import {FACADE,NOMS,matieres} from './facade.js';
 import {Fusil,Degats,TIR} from './fusil.js';
 import {Cheveux,CHEVEUX} from './cheveux.js';
+import {matCheveux,matPeau,matOeil,REG as OEIL} from './visage.js';
 import {QUAL,GRAPH,PHYS,NIVEAUX,TEXTE} from './qualite.js';
 import {Nuit,NUIT,branche} from './nuit.js';
 import {vitreBlender} from './vitres.js';
@@ -126,7 +127,7 @@ branche();
 const DIRECT=await window.ACCUEIL;
 const RP=RAP.World?RAP:RAP.default;
 const $=i=>document.getElementById(i),V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),Q=()=>new T.Quaternion(),M=T.MathUtils,UP=V(0,1,0),ID=Q();
-const TOT=15726724;
+const TOT=16056740;
 // ---------- rendu
 const r=new T.WebGLRenderer({canvas:$('c'),antialias:true,powerPreference:'high-performance'});
 let nivG=2,nivP=2;try{if(localStorage.getItem('qualV')!=='3'){localStorage.removeItem('graphismes');localStorage.setItem('qualV','3')}nivG=Math.min(2,Math.max(0,+(localStorage.getItem('graphismes')??2)));nivP=Math.min(2,Math.max(0,+(localStorage.getItem('physique')??2)))}catch{}let pr=Math.min(devicePixelRatio,GRAPH[nivG].px);r.setPixelRatio(pr);r.toneMapping=T.ACESFilmicToneMapping;r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;
@@ -192,24 +193,18 @@ const uFin={value:1};
 let CM=null;
 async function charge(){
  meta=await(await fetch('meta.json')).json();
- const tPeau={value:tx('peau.jpg')},tSer={value:tx('serge.jpg')},tJer={value:tx('jersey.jpg')};const pretB=immeuble();const[h,a]=await Promise.all([lire('helena.glb',k=>{const p=Math.min(50,Math.round(k/TOT*50));$('bar').firstChild.style.width=p+'%';$('pc').textContent=p+' %'}),lire('accessoires.glb')]);const[fg,fa,ma,tg]=await Promise.all([lire('fusil.glb'),lire('fusil_anim.bin'),lire('mouv_anim.bin'),lire('tourelle.glb').then(parse)]);for(const k of['dehors','dedans','roquette'])lire((k==='roquette'?'':'tir_')+k+'.wav').then(x=>{KAL[k]=litWav(x)}).catch(()=>{});$('msg').textContent='Préparation du modèle';avance(60);
+ const tPeau={value:tx('peau.jpg')},tSer={value:tx('serge.jpg')},tJer={value:tx('jersey.jpg')};const pretB=immeuble();const[h,a]=await Promise.all([lire('lexa.glb',k=>{const p=Math.min(50,Math.round(k/TOT*50));$('bar').firstChild.style.width=p+'%';$('pc').textContent=p+' %'}),lire('accessoires.glb')]);const[fg,fa,ma,tg]=await Promise.all([lire('fusil.glb'),lire('fusil_anim.bin'),lire('mouv_anim.bin'),lire('tourelle.glb').then(parse)]);for(const k of['dehors','dedans','roquette'])lire((k==='roquette'?'':'tir_')+k+'.wav').then(x=>{KAL[k]=litWav(x)}).catch(()=>{});$('msg').textContent='Préparation du modèle';avance(60);
  const g=await parse(h),acc=await parse(a),fus=await parse(fg);g.animations.push(...clipsFusil(fa),...clipsFusil(ma));modele=g.scene;perso.add(modele);const an=Math.min(8,r.capabilities.getMaxAnisotropy());
  modele.traverse(o=>{if(o.isBone)os[o.name]=o;if(!o.isMesh)return;o.frustumCulled=false;o.castShadow=true;o.receiveShadow=true;const m=o.material,n=m.name;let e=1;for(const k of['map','normalMap','roughnessMap'])if(m[k])m[k].anisotropy=an;
-  if(['cheveux','cil','sourcil'].includes(n)){const c=n==='cheveux';m.transparent=!c;m.alphaTest=c?.36:.04;m.alphaToCoverage=c;m.side=T.DoubleSide;m.depthWrite=c;if(!c)o.castShadow=false;else{e=.6;m.roughness=.66;m.color.setRGB(.80,.82,.84);m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(vNormal);')}}}
+  if(n==='cheveux'){matCheveux(m);e=.6}
+  if(n==='cil'||n==='sourcil'){m.transparent=true;m.alphaTest=.04;m.side=T.DoubleSide;m.depthWrite=false;e=.25;o.castShadow=false}
   if(n==='metal_sombre'||n==='cadran')m.side=T.DoubleSide; // boîtier et cadran de montre : faces retournées
   // tissus : trame répétée visible de près, duvet de coton clair sur les bords
   if(['pantalon','toile','debardeur'].includes(n)){const j=n==='debardeur',k=j?'96.,46.':n==='toile'?'44.,44.':'160.,145.';m.onBeforeCompile=s=>{s.uniforms.tTi=j?tJer:tSer;s.uniforms.fin=uFin;s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D tTi;uniform float fin;').replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
 {vec2 pu=vNormalMapUv*vec2(${k});float pl=max(length(dFdx(pu)),length(dFdy(pu))),pf=fin*(1.-smoothstep(.07,.42,pl));if(pf>0.){vec3 pm=texture2D(tTi,pu).rgb;normal=normalize(normal+tbn*vec3((pm.rg*2.-1.)*${j?'.42':'.50'}*pf,0.));diffuseColor.rgb*=mix(1.,.72+.46*pm.b,pf*.85);}}`).replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
 {float fz=pow(1.-clamp(dot(geometryNormal,geometryViewDir),0.,1.),3.5);reflectedLight.indirectDiffuse+=reflectedLight.indirectDiffuse*fz*.9+reflectedLight.directDiffuse*fz*.5;}`)}}
-  if(n==='oeil'){m.roughness=.09;e=1.3;o.castShadow=false}
-  if(n.startsWith('peau')){e=.72;m.color.setRGB(...(n==='peau_tete'?[.90,.83,.76]:[.82,.735,.66]));m.onBeforeCompile=s=>{s.uniforms.tPe=tPeau;s.uniforms.fin=uFin;s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D tPe;uniform float fin;').replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
-{vec2 pu=vNormalMapUv*${n==='peau_tete'?'17.':'28.'};vec3 pm=texture2D(tPe,pu).rgb;float pf=fin*(1.-smoothstep(.006,.035,max(length(dFdx(pu)),length(dFdy(pu)))));normal=normalize(normal+tbn*vec3((pm.rg*2.-1.)*${n==='peau_tete'?'.42':'.30'}*pf,0.));diffuseColor.rgb*=mix(1.,.92+.13*pm.b,pf);roughnessFactor=clamp(roughnessFactor+(.55-pm.b)*.16*pf,.2,1.);}`).replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
-    #if NUM_SPOT_LIGHTS>0
-     float w0=dot(geometryNormal,normalize(spotLights[0].position-geometryPosition));vec3 ds=smoothstep(vec3(-.42,-.16,-.10),vec3(.55),vec3(w0))-smoothstep(vec3(-.08),vec3(.60),vec3(w0));reflectedLight.directDiffuse+=diffuseColor.rgb*ds*vec3(.34,.13,.08)*spotLights[0].color*.55;
-    #endif
-    #if NUM_DIR_LIGHTS>0
-     float w1=dot(geometryNormal,directionalLights[0].direction);vec3 d1=smoothstep(vec3(-.42,-.16,-.10),vec3(.55),vec3(w1))-smoothstep(vec3(-.08),vec3(.60),vec3(w1));reflectedLight.directDiffuse+=diffuseColor.rgb*d1*vec3(.34,.13,.08)*directionalLights[0].color*.40;
-    #endif`)}}
+  if(n==='oeil'){matOeil(m);e=1.2;o.castShadow=false}
+  if(n.startsWith('peau')){e=.72;m.color.setRGB(...(n==='peau_tete'?[.90,.83,.76]:[.82,.735,.66]));matPeau(m,tPeau,uFin,n==='peau_tete')}
   mats.push([m,e]);if(o.morphTargetDictionary)morphs.push(o)});
  mix=new T.AnimationMixer(modele);modele.updateMatrixWorld(true);
  // déplacement horizontal du bassin converti en déplacement du personnage
@@ -543,7 +538,7 @@ function pas(dt){dt=Math.max(dt,.0005);sec+=dt;entrees();
   else if(n==='Viser'||n==='K_Viser')c.b.time=c.h.time=tI%c.d;else c.b.time=c.h.time=act_t[n]||0;
   c.b.setEffectiveWeight(b);c.h.setEffectiveWeight(h)}
  const nor=(l)=>{let s=0;for(const n in clips)s+=clips[n][l].getEffectiveWeight();if(s>0)for(const n in clips)clips[n][l].setEffectiveWeight(clips[n][l].getEffectiveWeight()/s)};nor('b');nor('h');
- for(const[b,q]of sauve)b.quaternion.copy(q);if(sauveB)os.pelvis.position.copy(sauveB);mix.update(0);sauveB=os.pelvis.position.clone();sauve=['thigh_l','thigh_r','calf_l','calf_r','foot_l','foot_r','pelvis','spine_01','spine_03','neck_01','upperarm_l','upperarm_r','lowerarm_l','lowerarm_r','head',...DOIGTS].map(n=>[os[n],os[n].quaternion.clone()]);
+ for(const[b,q]of sauve)b.quaternion.copy(q);if(sauveB)os.pelvis.position.copy(sauveB);mix.update(0);sauveB=os.pelvis.position.clone();sauve=['thigh_l','thigh_r','calf_l','calf_r','foot_l','foot_r','pelvis','spine_01','spine_03','neck_01','upperarm_l','upperarm_r','lowerarm_l','lowerarm_r','head',...DOIGTS].map(n=>[os[n],os[n].quaternion.clone()]);{const s=Math.sin(sec*(1.45+.25*Math.min(vit,5)))*(.007+.0022*Math.min(vit,5));os.spine_03.rotateX(-s);os.neck_01.rotateX(s*.8)}/* respiration */
  perso.rotation.set(0,yaw,0);perso.userData.v=(perso.userData.v||V()).copy(p).sub(av0).divideScalar(Math.max(dt,1e-4));perso.updateMatrixWorld(true);
  pieds(dt,plein,air_);
  // visée : le buste s'oriente pour que le tube pointe vers le centre de l'écran
@@ -635,8 +630,12 @@ function objets(){trajet();const n=act?.n,t=act?.t||0,L=arme>.42&&!fus;objetsFus
  const C=props.charge;C.visible=(n==='Poser'&&t>.4||n==='Coller'&&t>.05)&&!act.fait;if(C.visible){const g=act.cib,w=n==='Poser'?M.smoothstep(t,.85,1.12):M.smoothstep(t,.34,.58);os.socket_arme.getWorldPosition(v1);os.socket_main_g.getWorldPosition(v2);v1.add(v2).multiplyScalar(.5);if(n==='Poser')v1.y=Math.max(perso.position.y+.03,v1.y);else if(t<.2)v1.lerpVectors(os.socket_arme.getWorldPosition(v3),v1,t/.2);C.position.lerpVectors(v1,g.pos,w);C.quaternion.setFromAxisAngle(UP,yaw).slerp(g.q,w);if(t>=(n==='Poser'?1.15:.60)){act.fait=1;const c=C.clone();c.visible=true;c.position.copy(g.pos);c.quaternion.copy(g.q);sc.add(c);c.userData={N:g.N.clone()};accroche(c,g.sup);if(g.N.y>.7&&g.pos.y<.3){const d=V(Math.sin(yaw),0,Math.cos(yaw)),h=rayon(c.position.clone().setY(c.position.y+.25),d,1.3);if(h!==null)c.userData.axe={d,n:d.clone().negate()}}else c.userData.axe={d:g.N.clone().negate(),n:g.N.clone()};poses.push(c);son.clic();compte();dit(poses.length+(poses.length>1?' charges posées':' charge posée'));C.visible=false}}
  gabarit();suitCharges();
  if(n==='Declencher'&&t>.97&&!act.fait){act.fait=1;son.clic();const L=poses.splice(0);compte();L.forEach((g,i)=>setTimeout(()=>{sc.remove(g);const u=g.userData;if(u.b){monde.removeRigidBody(u.b);u.b=null}boum(g.position.clone().addScaledVector(u.libre?UP:u.N,.25),1.1,3.0,5.5,u.libre?null:u.axe)},60+i*140))}}
+let sac=1,sacX=0,sacY=0,devant=0;const qO=Q(),vO=V();
 function visage(dt){cligne-=dt;expS-=dt;if(cligne<-.16)cligne=2.2+Math.random()*3.2;const b={sourire:0,effort:0,surprise:0};if(expS>0&&expT)b[expT]=1;else if(manuel)b[manuel]=1;else if(act)b.effort=act.n==='Souffle'?(act.t<.5?0:.9):.7;else if(arme>.3)b.effort=.4;else if(vit>3)b.effort=.35;
- const f=act?.n==='Souffle'&&act.t>.6&&act.t<1.35?1:cligne<0?Math.sin(Math.min(1,-cligne/.16)*Math.PI):0;expr.clignement=f;for(const k in b)expr[k]+=(b[k]-expr[k])*Math.min(1,dt*9);for(const o of morphs)for(const k in expr){const i=o.morphTargetDictionary[k];if(i!==undefined)o.morphTargetInfluences[i]=expr[k]}}
+ // au repos : regard décidé, paupières un peu posées ; les yeux bougent par petits sauts et croisent la caméra quand elle passe devant
+ b.effort=Math.max(b.effort,.13);if((sac-=dt)<0){sac=.35+Math.random()*1.9;sacX=(Math.random()-.5)*.16;sacY=(Math.random()-.5)*.07}
+ {os.head.getWorldQuaternion(qO).invert();os.head.getWorldPosition(vO);vO.set(cam.position.x-vO.x,cam.position.y-vO.y-.05,cam.position.z-vO.z);perso.getWorldQuaternion(qO).invert();vO.applyQuaternion(qO);const d=vO.length()||1,lx=Math.atan2(vO.x,vO.z),ly=Math.asin(M.clamp(vO.y/d,-1,1)),w=d<5&&Math.abs(lx)<.9&&arme<.3?1-M.smoothstep(Math.abs(lx),.55,.9):0;devant+=((d<7?1-M.smoothstep(Math.abs(lx),.9,1.9):0)-devant)*(1-Math.exp(-dt*4));const k=1-Math.exp(-dt*26);OEIL.value.x+=(M.clamp(lx*w*.8,-.40,.40)+sacX*(1-.65*w)-OEIL.value.x)*k;OEIL.value.y+=(M.clamp(ly*w*.6,-.16,.16)+sacY*(1-.65*w)-OEIL.value.y)*k}
+ const f=act?.n==='Souffle'&&act.t>.6&&act.t<1.35?1:cligne<0?Math.sin(Math.min(1,-cligne/.16)*Math.PI):0;expr.clignement=Math.max(f,.10+.5*Math.max(0,-OEIL.value.y));for(const k in b)expr[k]+=(b[k]-expr[k])*Math.min(1,dt*9);for(const o of morphs)for(const k in expr){const i=o.morphTargetDictionary[k];if(i!==undefined)o.morphTargetInfluences[i]=expr[k]}}
 let recul=3.5;const foc=V();let foc0=false;
 // trois caméras : distance (marche, course, visée), décalage latéral (repos, visée), hauteur ajoutée (repos, visée)
 const CAMS=[{n:'éloignée',d:[3.35,3.75,2.0],l:[0,.52],h:[0,0]},{n:'intermédiaire',d:[2.05,2.30,1.40],l:[.26,.44],h:[.10,.03]},{n:'derrière la tête',d:[.92,1.02,.80],l:[.25,.33],h:[.27,.12]},{n:'première personne'}];let vueC=0,tR3=-1,hC=0;try{vueC=Math.min(3,Math.max(0,+localStorage.getItem('camera')||0))}catch{}
@@ -682,7 +681,7 @@ function camera(dt){const p=perso.position,E1=M.smoothstep(Math.max(arme,visG,po
  const c=Math.cos(cp),dx=Math.sin(cy)*c,dz_=Math.cos(cy)*c,dy=Math.sin(cp);_c.copy(foc).add(v2.set(Math.cos(cy)*co,0,-Math.sin(cy)*co));{const d=_a.set(dx,dy,dz_),h=rayon(_c,d,cd+.3),sol=dy<-.05?Math.max(.55,(_c.y-p.y-.16)/-dy):9,b=Math.min(sol,h===null?cd:Math.max(.55,h-.25));recul+=(b-recul)*(1-Math.exp(-dt*(b<recul?28:4)));cam.position.copy(_c).addScaledVector(d,Math.min(recul,cd));cam.position.y=Math.max(.14,cam.position.y)}cam.lookAt(_c);
  if(secousse>.01){const k=secousse*.05;cam.position.x+=Math.sin(sec*61)*k;cam.position.y+=Math.sin(sec*73+1)*k;cam.rotation.z+=Math.sin(sec*57+2)*k*.35}if(vueC!==3&&fk<=0){const f=42+sprK*5;if(Math.abs(f-cam.fov)>.02){cam.fov=f;cam.updateProjectionMatrix()}}premiere(dt);camLaser(dt);secours();cam.updateMatrixWorld(true);
  // l'éclairage tourne avec la caméra : le contour du personnage reste visible sur le noir
- const pl=(L,a,h,k)=>{L.position.set(p.x+Math.sin(cy+a)*k,h,p.z+Math.cos(cy+a)*k);L.target.position.set(p.x,1,p.z)};if(blanc)key.position.set(p.x-2.9,p.y+5.0,p.z+3.4);else key.position.copy(p).addScaledVector(nuit.dir,15).setY(p.y+.95+nuit.dir.y*15);key.target.position.set(p.x,p.y+1,p.z);pl(rimG,-2.35,2.6,4);pl(rimD,blanc?2.45:.75,3.4,4);
+ const pl=(L,a,h,k)=>{L.position.set(p.x+Math.sin(cy+a)*k,h,p.z+Math.cos(cy+a)*k);L.target.position.set(p.x,1,p.z)};if(blanc)key.position.set(p.x-2.9,p.y+5.0,p.z+3.4);else key.position.copy(p).addScaledVector(nuit.dir,15).setY(p.y+.95+nuit.dir.y*15);key.target.position.set(p.x,p.y+1,p.z);pl(rimG,-2.35,2.6,4);pl(rimD,blanc?M.lerp(2.45,.85,devant):.80,M.lerp(3.4,2.95,devant),4);/* de face, le projecteur devient une lumière de portrait : trois quarts, un peu chaude, avec un liseré froid derrière */rimD.intensity=blanc?.8+.25*devant:.75+.95*devant;rimD.color.setRGB(1,1-.10*devant,1-.22*devant);
  }
 // ---------- boucle, avec résolution adaptative
 const ck=new T.Clock();let moy=.016,nb=0;
