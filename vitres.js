@@ -48,5 +48,7 @@ void main(){if(vK<.5||vU.x<vB.x||vU.x>vB.y||abs(vU.y)>vB.z)discard;vec3 V=normal
  lance(g,k,u,sens,ix,iy,r,rot){const i=this.i++%MAX,a=this.a,x=u==='x',h=g.h[u],n=x?'z':'x',sol=g.p.y-g.h.y-.9,vers=sens*Math.sign(g.p[n])<0;
   a.aO.setXYZW(i,g.p.x,g.p.y,g.p.z,x?0:1);a.aI.setXYZW(i,ix,iy,r,rot);a.aB.setXYZW(i,k?.028:-h+.055,k?h-.055:-.028,g.h.y-.055,this.t);a.aF.setXYZW(i,sens,vers?sol:0,vers?0:sol,Math.random());for(const q in a)a[q].needsUpdate=true;
   this.g.instanceCount=Math.min(MAX,this.i);this.fin=this.t+14.2;this.m.visible=true}
+ // un étage part : les éclats posés dessus ne restent pas en l'air
+ lacher(y){const a=this.a;for(let i=0;i<Math.min(MAX,this.i);i++)if(a.aO.getY(i)>y-.6){a.aF.setY(i,0);a.aF.setZ(i,0)}a.aF.needsUpdate=true}
  vide(){this.fin=-1;this.m.visible=false;this.g.instanceCount=0;this.i=0}
  maj(dt){this.t+=dt;this.u.uT.value=this.t;if(this.t>this.fin&&this.m.visible)this.vide()}}

@@ -42,6 +42,9 @@ export class Volumes{
   for(let n=0;n<24;n++){const c=n%4,i=al()*lim(c)|0,e=1+(al()*4|0),F=face(c,i),y=e*2.8-.34+al()*.12;if(c===0&&i%2===0)continue;acc('cab',pres(['lin'],F[0],y,F[1]),c<2?F[0]:F[0]+.0*F[0],y,F[1],F[2])}
   for(const[x,z]of[[-4.9,2.6],[1.2,-2.2],[5.2,1.4],[-.9,3.2]])acc('ant',pres(['dal'],x,13.9,z),x,14,z,al()*6);
   for(let n=0;n<9;n++){const c=[2,3,0][n%3],i=c===0?[1,3][al()*2|0]:al()*3|0,e=1+(al()*4|0),F=face(c,i),dx=(al()<.5?-1:1)*.55,y=e*2.8+.55;acc('para',pres(['all'],c<2?F[0]+dx:F[0],y,c<2?F[1]:F[1]+dx),c<2?F[0]+dx:F[0],y,c<2?F[1]:F[1]+dx,F[2]+(al()-.5)*.5,null,1)}
-  for(const n of this.mail){n.instanceMatrix.needsUpdate=true}this.regle()}
+  for(const n of this.mail){n.instanceMatrix.needsUpdate=true}
+  // points d'attache de chaque objet et distance normale au mur, relevées sur l'immeuble intact
+  for(const f of this.liste){const P=f.k==='gout'?[V(0,1.2,0),V(0,0,0),V(0,-1.2,0)]:f.k==='cab'?[V(-1.2,0,0),V(0,0,0),V(1.2,0,0)]:f.k==='clim'?[V(-.3,0,0),V(.3,0,0)]:f.k==='appui'?[-.38,0,.38].map(k=>f.v.x>f.v.z?V(k*f.v.x,0,0):V(0,0,k*f.v.z)):[V(0,0,0)];f.pts=P.map(a=>{a.applyQuaternion(f.q).add(f.p);a.d=-1;return a});const L=this.bat.appuis(f);L.forEach((d,i)=>f.pts[i].d=d+.07);f.pts=f.pts.filter(a=>a.d<.5)}
+  this.regle()}
  regle(){for(const n of this.mail)n.visible=!!FACADE.volumes}
 }

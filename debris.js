@@ -70,6 +70,6 @@ export class Eclats{
    this.pose(p);
    if(p.sol>.35){if(p.r)p.q.copy(p.r);this.pose(p);p.fige=1;A[k]=A[A.length-1];A.pop();if(p.b>.06)this.haut.push(p)}} // figé : plus aucun calcul
   // éclats posés sur un bloc : si le bloc est parti, ils retombent
-  if(remue&&this.haut.length)for(let i=0;i<30;i++){const j=this.kr++%this.haut.length,p=this.haut[j];if(!p.fige||p.mort){this.haut[j]=this.haut[this.haut.length-1];this.haut.pop();if(!this.haut.length)break;continue}const g=this.sonde(p.x,p.y+.12,p.z,.30);if(g===null||Math.abs(g-p.b)>.10){p.fige=0;p.sol=0;p.vx=p.vy=p.vz=0;p.b=0;this.act.push(p);this.haut[j]=this.haut[this.haut.length-1];this.haut.pop();if(!this.haut.length)break}}
+  if(remue)this.tour=this.haut.length+60;if(this.tour>0&&this.haut.length)for(let i=0;i<40;i++){this.tour--;const j=this.kr++%this.haut.length,p=this.haut[j];if(!p.fige||p.mort){this.haut[j]=this.haut[this.haut.length-1];this.haut.pop();if(!this.haut.length)break;continue}const g=this.sonde(p.x,p.y+.12,p.z,.30);if(g===null||Math.abs(g-p.b)>.10){p.fige=0;p.sol=0;p.vx=p.vy=p.vz=0;p.b=0;this.act.push(p);this.haut[j]=this.haut[this.haut.length-1];this.haut.pop();if(!this.haut.length)break}}
   for(const n of NOMS){const S=this.S[n];if(S.sale){S.sale=0;S.o.instanceMatrix.needsUpdate=true}}}
 }
